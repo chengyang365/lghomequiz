@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新廊华小智能问答系统 (居家版)</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="https://cdn-icons-png.flaticon.com/512/7128/7128236.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { primary: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a' } } } } }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .option-btn { transition: all 0.2s; }
+        .option-btn:hover:not(:disabled) { transform: scale(1.02); }
+        .selected-option { background-color: #2563eb !important; color: white !important; border-color: #1d4ed8 !important; }
+        .no-select { user-select: none; -webkit-user-select: none; }
+        :root { --zoom: 1; }
+        .dynamic-text { font-size: calc(1rem * var(--zoom)); line-height: 1.5; }
+        .dynamic-title { font-size: calc(1.25rem * var(--zoom)); line-height: 1.6; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col no-select">
+
+    <!-- Modal -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-black/60 z-[500] flex items-center justify-center fade-in backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <div id="modal-icon" class="text-center text-4xl mb-4 text-orange-500"><i class="fas fa-exclamation-triangle"></i></div>
+            <h3 id="modal-title" class="text-xl font-bold text-center text-gray-800 mb-2">提示</h3>
+            <p id="modal-message" class="text-gray-600 text-center mb-6 text-sm">内容</p>
+            <div class="flex justify-center gap-3" id="modal-buttons">
+                <button id="modal-btn-cancel" class="hidden px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium transition">取消 / Batal</button>
+                <button id="modal-btn-confirm" class="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-medium transition w-full">确定 / Sah</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-primary-600 text-white shadow-md relative z-20 transition-colors duration-500">
+        <div class="bg-primary-700 text-white/90 text-xs py-1.5 px-4 flex justify-between items-center transition-colors duration-500">
+            <div class="flex items-center gap-2">
+                <i class="far fa-clock"></i>
+                <span id="system-clock" class="font-mono tracking-wider">加载时间...</span>
+            </div>
+            <div class="flex items-center gap-2 bg-black/20 rounded-full px-2">
+                <i class="fas fa-search-plus opacity-70"></i>
+                <button id="btn-font-dec" class="px-2 py-1 hover:text-yellow-300 font-bold transition-colors" title="缩小字体">A-</button>
+                <span class="opacity-50">|</span>
+                <button id="btn-font-inc" class="px-2 py-1 hover:text-yellow-300 text-sm font-bold transition-colors" title="放大字体">A+</button>
+            </div>
+        </div>
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center flex-shrink-0">
+                    <img src="https://raw.githubusercontent.com/chengyang365/ClassMovementLog/refs/heads/main/logo.png" alt="Logo" class="w-full h-full object-contain drop-shadow-md">
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">新廊华小智能问答系统（居家版）</h1>
+                    <div class="text-sm font-medium opacity-90 text-white/80 mt-1">Sistem Kuiz Pintar SJK (C) Ladang Grisek</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div class="max-w-4xl w-full">
+            
+            <div id="view-loading" class="text-center py-20 fade-in">
+                <i class="fas fa-spinner fa-spin text-4xl text-primary-600 mb-4"></i>
+                <p class="text-lg text-slate-500 font-bold" id="loading-text">正在连接学校服务器...<br><span class="text-sm font-normal">Sedang menyambung...</span></p>
+            </div>
+
+            <!-- View: Register -->
+            <div id="view-register" class="bg-white rounded-3xl shadow-xl overflow-hidden fade-in hidden border border-gray-100">
+                <div class="bg-gradient-to-b from-primary-50 to-white p-8 border-b border-primary-100/50 transition-colors duration-500 relative overflow-hidden">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-primary-800 text-center transition-colors duration-500 tracking-wide relative z-10">
+                        学生登入 / Log Masuk
+                    </h2>
+                </div>
+                <div class="p-8 md:p-10 relative z-10">
+                    <form id="register-form" class="space-y-8">
+                        <div class="bg-primary-50/60 p-6 rounded-2xl border border-primary-100 shadow-sm transition-all duration-500 hover:shadow-md">
+                            <label class="block text-sm md:text-base font-bold text-primary-800 mb-3 flex items-center transition-colors duration-500">
+                                <span class="bg-primary-600 text-white w-6 h-6 rounded-full inline-flex items-center justify-center mr-2 text-xs shadow-sm">1</span>
+                                请输入学号 / Sila masukkan ID Murid
+                            </label>
+                            <div class="flex flex-col md:flex-row gap-3">
+                                <div class="relative flex-grow">
+                                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                        <i class="fas fa-id-card text-gray-400"></i>
+                                    </div>
+                                    <input type="text" id="reg-student-id" required placeholder="例如 Cth: 20001" class="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all shadow-inner text-lg font-medium">
+                                </div>
+                                <button type="button" id="btn-verify-id" class="bg-primary-600 hover:bg-primary-700 text-white font-bold px-8 py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 whitespace-nowrap flex flex-col items-center justify-center leading-tight">
+                                    <span class="flex items-center"><i class="fas fa-search mr-1.5"></i>验证</span><span class="text-[11px] opacity-90">Sahkan</span>
+                                </button>
+                            </div>
+                            <p id="verify-msg" class="text-sm mt-3 hidden"></p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 opacity-50 transition-opacity duration-300" id="student-info-section">
+                            <div class="bg-gray-50 p-2 rounded-xl border border-gray-100 shadow-inner">
+                                <label class="block text-xs font-bold text-gray-500 mb-1 ml-2 mt-1 uppercase tracking-wider">姓名 / Nama</label>
+                                <input type="text" id="reg-name" required readonly placeholder="验证后自动填写" class="w-full px-4 py-2 rounded-lg bg-transparent text-gray-700 cursor-not-allowed font-bold text-lg focus:outline-none">
+                            </div>
+                            <div class="bg-gray-50 p-2 rounded-xl border border-gray-100 shadow-inner">
+                                <label class="block text-xs font-bold text-gray-500 mb-1 ml-2 mt-1 uppercase tracking-wider">班级 / Kelas</label>
+                                <input type="text" id="reg-class" required readonly placeholder="验证后自动填写" class="w-full px-4 py-2 rounded-lg bg-transparent text-gray-700 cursor-not-allowed font-bold text-lg focus:outline-none">
+                            </div>
+                            <div class="hidden"><input type="text" id="reg-school" value="SJK (C) Ladang Grisek"></div>
+                        </div>
+
+                        <div class="border-t border-gray-100 pt-8">
+                            <label class="block text-sm md:text-base font-bold text-gray-800 mb-3 flex items-center">
+                                <span class="bg-gray-800 text-white w-6 h-6 rounded-full inline-flex items-center justify-center mr-2 text-xs shadow-sm">2</span>
+                                选择作业或比赛 / Pilih Modul
+                            </label>
+                            <select id="reg-competition" required disabled class="w-full px-4 py-4 rounded-xl border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-gray-50 cursor-not-allowed transition-all shadow-sm text-base font-medium appearance-none">
+                                <option value="">请先验证学号... / Sila sahkan ID dahulu...</option>
+                            </select>
+                            <p id="comp-time-msg" class="hidden mt-3"></p>
+                        </div>
+
+                        <div id="resume-alert" class="hidden bg-yellow-50 border border-yellow-200 text-yellow-800 px-5 py-4 rounded-xl flex items-center shadow-sm">
+                            <i class="fas fa-history mr-3 text-2xl text-yellow-500"></i>
+                            <span class="text-sm font-medium">
+                                检测到您有未完成的记录，点击进入将自动恢复进度。<br>
+                                <span class="opacity-75 font-normal">Rekod belum selesai dikesan, klik untuk menyambung.</span>
+                            </span>
+                        </div>
+
+                        <button type="submit" id="btn-submit-reg" disabled class="w-full bg-gray-300 text-gray-500 font-bold py-4 px-4 rounded-xl transition-all mt-6 text-lg cursor-not-allowed flex flex-col items-center justify-center shadow-sm">
+                            <span class="flex items-center">确认进入 <i class="fas fa-arrow-right ml-2"></i></span>
+                            <span class="text-xs font-normal opacity-80 mt-0.5">Sahkan Identiti & Mula</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- View: Instructions -->
+            <div id="view-instructions" class="bg-white rounded-2xl shadow-xl overflow-hidden fade-in hidden">
+                <div class="p-8 text-center">
+                    <i class="fas fa-clipboard-list text-5xl text-primary-600 mb-4 transition-colors duration-500"></i>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4" id="inst-title">说明</h2>
+                    <div class="bg-gray-50 rounded-lg p-6 text-left mb-6 text-gray-700 space-y-4">
+                        <p class="flex items-start">
+                            <i class="fas fa-list-ol text-primary-600 mt-1 mr-3 transition-colors"></i>
+                            <span><strong>题目数量 / Jumlah soalan:</strong> <span id="inst-count" class="font-bold text-primary-600 text-lg transition-colors">--</span> 题 (MCQ)</span>
+                        </p>
+                        <p class="flex items-start">
+                            <i class="fas fa-hourglass-half text-orange-500 mt-1 mr-3"></i> 
+                            <span><strong>作答时间 / Masa:</strong> <span id="inst-time-limit" class="font-bold text-orange-600">--</span></span>
+                        </p>
+                        <p class="flex items-start">
+                            <i class="fas fa-tools text-purple-500 mt-1 mr-3"></i> 
+                            <span class="text-sm">
+                                <strong>辅助工具：</strong>系统提供“划线排除法”及“存疑标记(🚩)”功能。<br>
+                                <strong>Alat Bantu:</strong> Fungsi buang pilihan salah & tanda keraguan(🚩) disediakan.
+                            </span>
+                        </p>
+                    </div>
+                    <button id="btn-start-quiz" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full transition-colors shadow-lg text-lg flex items-center justify-center mx-auto gap-2 transform hover:-translate-y-1">
+                        <span>开始作答 <br><span class="text-sm font-normal">Mula Menjawab</span></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- View: Quiz -->
+            <div id="view-quiz" class="bg-white rounded-2xl shadow-xl overflow-hidden fade-in hidden">
+                <div class="bg-primary-600 text-white text-center py-2 px-4 shadow-sm relative z-10 flex flex-col items-center transition-colors duration-500">
+                    <div class="font-bold md:text-lg truncate w-full"><i class="fas fa-book-open mr-2 text-yellow-300"></i><span id="quiz-header-comp-name">加载中...</span></div>
+                    <div class="text-xs md:text-sm text-primary-100 mt-1 font-medium bg-black/10 px-3 py-1 rounded-full"><i class="fas fa-user-graduate mr-1"></i><span id="quiz-header-student-info">姓名 | 班级</span></div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 border-b flex justify-between items-center text-sm font-medium text-gray-600">
+                    <div class="flex items-center">
+                        <span id="quiz-progress-text" class="bg-gray-200 px-3 py-1 rounded-full text-gray-700">题目: 1 / 10</span>
+                    </div>
+                    <div id="quiz-timer-container" class="flex items-center px-3 py-1 rounded-full text-primary-700 bg-primary-50 transition-colors duration-500">
+                        <i class="fas fa-stopwatch mr-2"></i>
+                        <span id="quiz-timer" class="font-bold text-base">00:00</span>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 h-1.5">
+                    <div id="quiz-progress-bar" class="bg-primary-600 h-1.5 transition-all duration-300" style="width: 10%"></div>
+                </div>
+                
+                <div class="p-6 md:p-8 min-h-[300px]">
+                    <div class="flex justify-between items-start mb-6 gap-4 border-b border-gray-100 pb-4">
+                        <div class="flex-grow">
+                            <h3 id="question-text" class="dynamic-title font-bold text-gray-800 mb-2"></h3>
+                            <p id="question-translation" class="hidden text-sm md:text-base text-gray-600 italic bg-primary-50/50 p-3 rounded-lg border-l-4 border-primary-400 mt-2 transition-all duration-500"></p>
+                        </div>
+                        <div class="flex flex-shrink-0 gap-2">
+                            <button id="btn-translate-question" class="hidden flex flex-col items-center justify-center w-14 h-14 rounded-xl border-2 transition-all text-gray-400 border-gray-200 hover:bg-primary-50 hover:text-primary-600 hover:border-primary-400 focus:outline-none">
+                                <i class="fas fa-language text-xl mb-1"></i>
+                                <span class="text-[10px] font-bold leading-tight mt-1 text-center">翻译<br>Terjemah</span>
+                            </button>
+                            <button id="btn-flag-question" class="flex-shrink-0 flex flex-col items-center justify-center w-14 h-14 rounded-xl border-2 transition-all text-gray-400 border-gray-200 hover:bg-orange-50 hover:text-orange-500 hover:border-orange-300 focus:outline-none">
+                                <i class="fas fa-flag text-xl mb-1"></i>
+                                <span class="text-[10px] font-bold leading-tight mt-1 text-center">存疑<br>Tanda</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="question-image-container" class="hidden mb-6 text-center">
+                        <img id="question-image" src="" alt="题目附图" class="max-h-64 object-contain mx-auto rounded-lg shadow-md border border-gray-200">
+                    </div>
+                    
+                    <div id="options-container" class="space-y-3"></div>
+                </div>
+
+                <div class="bg-gray-100 p-4 border-t border-b border-gray-200">
+                    <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-3 gap-2">
+                        <span class="text-sm font-bold text-gray-700">
+                            <i class="fas fa-th mr-1"></i> 题目导航 / Navigasi Soalan
+                        </span>
+                        <div class="flex gap-3 text-xs font-medium text-gray-500">
+                            <span class="flex items-center"><div class="w-3 h-3 bg-primary-600 rounded-sm mr-1 transition-colors duration-500"></div>已答</span>
+                            <span class="flex items-center"><div class="w-3 h-3 bg-white border border-gray-300 rounded-sm mr-1"></div>未答</span>
+                            <span class="flex items-center"><i class="fas fa-flag text-orange-500 mr-1"></i>存疑</span>
+                        </div>
+                    </div>
+                    <div id="question-navigator" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="bg-gray-50 p-4 flex justify-between items-center gap-2 border-t border-gray-200">
+                    <button id="btn-prev-question" disabled class="bg-gray-400 hover:bg-gray-500 disabled:opacity-50 text-white font-bold py-2 px-4 md:px-8 rounded-lg transition-colors shadow-sm flex flex-col items-center">
+                        <span><i class="fas fa-chevron-left mr-1"></i> 上一题</span>
+                        <span class="text-xs font-normal opacity-80">Sblm</span>
+                    </button>
+                    <button id="btn-next-question" class="bg-primary-600 hover:bg-primary-700 text-white font-bold py-2 px-4 md:px-8 rounded-lg transition-colors shadow-sm duration-500 flex flex-col items-center">
+                        <span>下一题 <i class="fas fa-chevron-right ml-1"></i></span>
+                        <span class="text-xs font-normal opacity-80">Seterusnya</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- View: Summary -->
+            <div id="view-summary" class="bg-white rounded-2xl shadow-xl overflow-hidden fade-in hidden">
+                <div class="bg-primary-50 p-6 border-b border-primary-100 transition-colors duration-500">
+                    <h2 class="text-2xl font-bold text-primary-800 text-center">
+                        答题总览 / Semakan Akhir
+                    </h2>
+                </div>
+                <div class="p-6 md:p-10">
+                    <div class="grid grid-cols-3 gap-3 md:gap-6 mb-8 text-center">
+                        <div class="bg-green-50 p-4 md:p-6 rounded-2xl border border-green-100 shadow-inner">
+                            <div class="text-3xl md:text-4xl font-extrabold text-green-600" id="sum-answered">0</div>
+                            <div class="text-sm font-bold text-green-800 mt-2">已答<br><span class="font-normal opacity-80">Dijawab</span></div>
+                        </div>
+                        <div class="bg-red-50 p-4 md:p-6 rounded-2xl border border-red-100 shadow-inner">
+                            <div class="text-3xl md:text-4xl font-extrabold text-red-600" id="sum-unanswered">0</div>
+                            <div class="text-sm font-bold text-red-800 mt-2">未答<br><span class="font-normal opacity-80">Belum</span></div>
+                        </div>
+                        <div class="bg-orange-50 p-4 md:p-6 rounded-2xl border border-orange-100 shadow-inner">
+                            <div class="text-3xl md:text-4xl font-extrabold text-orange-600" id="sum-flagged">0</div>
+                            <div class="text-sm font-bold text-orange-800 mt-2">存疑(🚩)<br><span class="font-normal opacity-80">Ditanda</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-10 bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                        <h3 class="text-gray-700 font-bold mb-4 text-center"><i class="fas fa-th mr-2"></i>点击题号返回修改 / Klik nombor untuk semak</h3>
+                        <div class="flex justify-center gap-4 md:gap-6 text-xs md:text-sm font-medium text-gray-600 mb-6">
+                            <span class="flex items-center"><div class="w-4 h-4 bg-primary-600 rounded-md mr-1.5 transition-colors duration-500 shadow-sm"></div>已答</span>
+                            <span class="flex items-center"><div class="w-4 h-4 bg-white border-2 border-red-300 rounded-md mr-1.5 shadow-sm"></div>未答</span>
+                            <span class="flex items-center"><div class="w-4 h-4 bg-orange-500 rounded-full mr-1.5 shadow-sm border-2 border-white"></div>存疑</span>
+                        </div>
+                        <div id="summary-navigator" class="flex flex-wrap gap-3 justify-center"></div>
+                    </div>
+                    
+                    <div class="flex flex-col md:flex-row gap-4 justify-center">
+                        <button id="btn-back-to-quiz" class="px-8 py-4 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl font-bold transition-colors flex items-center justify-center flex-col">
+                            <span><i class="fas fa-arrow-left mr-2"></i>返回作答</span>
+                            <span class="text-xs font-normal opacity-80 mt-1">Kembali Ujian</span>
+                        </button>
+                        <button id="btn-final-submit" class="px-8 py-4 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center justify-center flex-col">
+                            <span class="text-lg">确认提交 <i class="fas fa-paper-plane ml-2"></i></span>
+                            <span class="text-sm font-normal opacity-90 mt-1">Sahkan & Hantar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Result -->
+            <div id="view-result" class="bg-white rounded-2xl shadow-xl overflow-hidden fade-in hidden">
+                <div class="p-8">
+                    <div class="text-center mb-8">
+                        <div id="result-icon" class="inline-block p-4 rounded-full bg-green-100 mb-4">
+                            <i class="fas fa-check-circle text-5xl text-green-500"></i>
+                        </div>
+                        <h2 class="text-3xl font-bold text-gray-800 mb-3" id="result-title">提交成功！<br><span class="text-xl">Berjaya Dihantar!</span></h2>
+                        
+                        <div class="bg-gray-50 inline-block px-6 py-2.5 rounded-full mb-5 border border-gray-200 shadow-inner">
+                            <span class="text-gray-700 font-bold text-lg" id="res-student-info">加载中...</span>
+                        </div>
+
+                        <p class="text-gray-500" id="res-wait-msg">感谢您的参与，您的记录已保存在学校系统。</p>
+                        
+                        <div id="cert-btn-container" class="mt-4 hidden">
+                            <button id="btn-download-cert" class="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105 flex flex-col items-center justify-center mx-auto">
+                                <span><i class="fas fa-award mr-2"></i>下载荣誉证书</span>
+                                <span class="text-xs font-normal opacity-90">Muat Turun Sijil</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3 md:gap-4 mb-8">
+                        <div id="score-card-container" class="w-36 md:w-40 bg-primary-50 p-4 rounded-xl text-center border border-primary-50 transition-colors duration-500 hidden">
+                            <p class="text-sm text-primary-600 font-medium mb-1 transition-colors duration-500">得分 / Markah</p>
+                            <p class="text-2xl font-bold text-primary-700 transition-colors duration-500" id="res-score">--</p>
+                        </div>
+                        <div id="accuracy-card-container" class="w-36 md:w-40 bg-green-50 p-4 rounded-xl text-center border border-green-100 hidden">
+                            <p class="text-sm text-green-500 font-medium mb-1">准确率 / Ketepatan</p>
+                            <p class="text-2xl font-bold text-green-700" id="res-accuracy">--%</p>
+                        </div>
+                        <div class="w-36 md:w-40 bg-purple-50 p-4 rounded-xl text-center border border-purple-100">
+                            <p class="text-sm text-purple-500 font-medium mb-1">用时 / Masa</p>
+                            <p class="text-2xl font-bold text-purple-700" id="res-time">--</p>
+                        </div>
+                        <div id="rank-card-container" class="w-36 md:w-40 bg-orange-50 p-4 rounded-xl text-center border border-orange-100 hidden">
+                            <p class="text-sm text-orange-500 font-medium mb-1">排名 / Kedudukan</p>
+                            <p class="text-2xl font-bold text-orange-700" id="res-rank">计算中...</p>
+                        </div>
+                    </div>
+
+                    <div id="review-section-container" class="mb-8 border border-gray-200 rounded-xl overflow-hidden hidden">
+                        <div class="bg-gray-100 px-4 py-3 border-b cursor-pointer flex justify-between items-center" id="toggle-review">
+                            <h3 class="font-bold text-gray-700"><i class="fas fa-search mr-2"></i>赛后答卷回顾 / Semakan Jawapan</h3>
+                            <i class="fas fa-chevron-down text-gray-500 transition-transform" id="review-icon"></i>
+                        </div>
+                        <div id="review-content" class="hidden divide-y divide-gray-100 max-h-96 overflow-y-auto bg-white p-4"></div>
+                    </div>
+
+                    <div id="leaderboard-section-container" class="border rounded-xl overflow-hidden mb-6 hidden">
+                        <div class="bg-gray-100 px-4 py-3 border-b flex justify-between items-center">
+                            <h3 class="font-bold text-gray-700"><i class="fas fa-list-ol mr-2"></i>排行榜 / Papan Pendahulu</h3>
+                            <button id="btn-refresh-leaderboard" class="text-sm text-primary-600 hover:text-primary-700"><i class="fas fa-sync-alt"></i></button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-gray-50 text-gray-600">
+                                    <tr><th class="py-2 px-4 border-b">No</th><th class="py-2 px-4 border-b">Nama</th><th class="py-2 px-4 border-b">Markah</th><th class="py-2 px-4 border-b">Masa</th></tr>
+                                </thead>
+                                <tbody id="leaderboard-body" class="divide-y divide-gray-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <button onclick="location.reload()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-3 px-8 rounded-lg transition-colors">退出 / Log Keluar</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 电子奖状模板 -->
+    <div id="certificate-template" class="fixed top-0 left-0 z-[-1000] opacity-0 pointer-events-none w-[800px] h-[600px] bg-white p-8 flex flex-col items-center justify-center border-[16px] border-double border-indigo-900 font-serif">
+        <div class="absolute inset-0 opacity-5 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"></div>
+        <i class="fas fa-award text-6xl text-yellow-500 mb-6"></i>
+        <h1 class="text-5xl font-bold text-indigo-900 mb-2 uppercase tracking-widest">SIJIL PENCAPAIAN</h1>
+        <h2 class="text-2xl text-gray-600 mb-8 font-sans">SJK (C) Ladang Grisek</h2>
+        <p class="text-lg text-gray-700 mb-2">Sijil ini dianugerahkan kepada:</p>
+        <div class="text-4xl font-bold text-blue-800 mb-6 border-b-2 border-gray-400 px-10 pb-2" id="cert-name">NAMA MURID</div>
+        <p class="text-lg text-gray-700 mb-4 text-center max-w-xl">
+            Kerana telah menyertai dengan jayanya dalam pertandingan <br>
+            <strong id="cert-comp-name" class="text-xl">NAMA PERTANDINGAN</strong>
+        </p>
+        <div class="bg-yellow-100 border-2 border-yellow-400 rounded-lg px-6 py-3 my-4 flex items-center gap-4">
+            <span class="text-gray-700 font-bold">Markah:</span>
+            <span class="text-3xl font-bold text-yellow-600" id="cert-score">100%</span>
+        </div>
+        <div class="mt-8 text-gray-500 italic" id="cert-date">Tarikh: 2026-01-01</div>
+    </div>
+
+    <!-- 脚本 -->
+    <script>
+        // ⚠️ 请填入您的 Google Apps Script 网址
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbxjM0IirZjAAQ3kPUrRRPqwWVS14f3PNb7p3ep0bgmUWFFNUi9oiPznBno2mfJ8EBoP/exec"; 
+
+        const state = {
+            isExamFinished: false,   
+            userInfo: { isVerified: false, studentId: "" },
+            competitions: [],
+            currentCompetition: null,
+            questions: [],
+            currentQIndex: 0,
+            answers: [],
+            flags: [],
+            eliminated: [],
+            startTime: null,
+            timerInterval: null,
+            elapsedSeconds: 0,
+            score: 0,
+            isMockMode: GAS_URL.trim() === "",
+            fontZoom: 1
+        };
+
+        const views = {
+            loading: document.getElementById('view-loading'),
+            register: document.getElementById('view-register'),
+            instructions: document.getElementById('view-instructions'),
+            quiz: document.getElementById('view-quiz'),
+            summary: document.getElementById('view-summary'),
+            result: document.getElementById('view-result')
+        };
+
+        function showView(viewName) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+        }
+
+        function showLoading(msg) {
+            document.getElementById('loading-text').innerHTML = msg;
+            showView('loading');
+        }
+
+        function formatTime(totalSeconds) {
+            const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const s = (totalSeconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function showModal(title, message, type = 'info', onConfirm = null, showCancel = false, confirmText = '确定 / Sah') {
+            const modal = document.getElementById('custom-modal');
+            const icon = document.getElementById('modal-icon');
+            const btnCancel = document.getElementById('modal-btn-cancel');
+            const btnConfirm = document.getElementById('modal-btn-confirm');
+            
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerHTML = message;
+            if(type === 'warning') icon.innerHTML = '<i class="fas fa-exclamation-triangle text-orange-500"></i>';
+            else if(type === 'error') icon.innerHTML = '<i class="fas fa-times-circle text-red-500"></i>';
+            else icon.innerHTML = '<i class="fas fa-info-circle text-blue-500"></i>';
+
+            btnCancel.style.display = showCancel ? 'block' : 'none';
+            btnConfirm.innerText = confirmText;
+            
+            btnConfirm.onclick = () => { modal.classList.add('hidden'); if(onConfirm) onConfirm(); };
+            btnCancel.onclick = () => modal.classList.add('hidden');
+            modal.classList.remove('hidden');
+        }
+
+        function updateDynamicText() {
+            if (state.questions.length > 0) {
+                document.getElementById('quiz-progress-text').innerText = `题目 / Soalan: ${state.currentQIndex + 1} / ${state.questions.length}`;
+            }
+        }
+
+        const preventReload = (e) => { e.preventDefault(); e.returnValue = ''; return ''; };
+
+        setInterval(() => {
+            const clockEl = document.getElementById('system-clock');
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, '0');
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const y = now.getFullYear();
+            const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            clockEl.innerText = `${d}-${m}-${y} | ${now.toLocaleTimeString('en-MY', timeOptions)}`;
+        }, 1000);
+
+        document.getElementById('btn-font-inc').onclick = () => { if(state.fontZoom < 1.4) { state.fontZoom += 0.1; document.documentElement.style.setProperty('--zoom', state.fontZoom); } };
+        document.getElementById('btn-font-dec').onclick = () => { if(state.fontZoom > 0.8) { state.fontZoom -= 0.1; document.documentElement.style.setProperty('--zoom', state.fontZoom); } };
+
+        function saveProgress() {
+            if(!state.userInfo.studentId || !state.currentCompetition) return;
+            const lsKey = `quiz_${state.currentCompetition.id}_${state.userInfo.studentId}`;
+            const dataToSave = { questions: state.questions, currentQIndex: state.currentQIndex, answers: state.answers, flags: state.flags, eliminated: state.eliminated, elapsedSeconds: state.elapsedSeconds };
+            localStorage.setItem(lsKey, JSON.stringify(dataToSave));
+        }
+
+        function checkSavedProgress(compId, studentId) {
+            const saved = localStorage.getItem(`quiz_${compId}_${studentId}`);
+            if (saved) { document.getElementById('resume-alert').classList.remove('hidden'); return JSON.parse(saved); }
+            document.getElementById('resume-alert').classList.add('hidden'); return null;
+        }
+
+        function clearProgress() {
+            if(state.currentCompetition && state.userInfo.studentId) localStorage.removeItem(`quiz_${state.currentCompetition.id}_${state.userInfo.studentId}`);
+        }
+
+        function shuffleOptions(question) {
+            let optObjs = question.options.map((opt, i) => ({ 
+                text: opt, trans: (question.optionsTranslation && question.optionsTranslation[i]) ? question.optionsTranslation[i] : "", isCorrect: i === question.answerIndex 
+            }));
+            optObjs.sort(() => Math.random() - 0.5);
+            question.options = optObjs.map(o => o.text);
+            question.optionsTranslation = optObjs.map(o => o.trans);
+            question.answerIndex = optObjs.findIndex(o => o.isCorrect);
+            return question;
+        }
+
+        // ================= API & Mock Data =================
+        const mockData = {
+            students: { 
+                "1A01": { name: "一年级新生", className: "1A", completedComps: ["C001"] }, 
+                "6B01": { name: "六年级学长", className: "6B", completedComps: [] } 
+            },
+            competitions: [
+                { id: "C001", name: "2026年全柔华小常识比赛 (全校)", startTime: null, endTime: null, allowReview: true, allowCert: true, allowRanking: true, allowScore: true, timeLimit: 30, themeColor: "blue", allowTranslation: true, allowMultiple: false, allowedClasses: "" },
+                { id: "C002", name: "[测试] 一年级拼音作业 (居家)", startTime: null, endTime: null, allowReview: false, allowCert: false, allowRanking: false, allowScore: false, timeLimit: null, themeColor: "green", allowTranslation: false, allowMultiple: true, allowedClasses: "1" }
+            ],
+            questions: [
+                { id: "Q1", text: "以下哪个是柔佛州的州旗？", translation: "Antara berikut, yang manakah merupakan bendera negeri Johor?", options: ["选项A", "选项B", "选项C", "选项D"], optionsTranslation: ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"], answerIndex: 0, imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Flag_of_Johor.svg/800px-Flag_of_Johor.svg.png" },
+                { id: "Q2", text: "太阳系中体积最大的行星是？", options: ["地球", "火星", "木星", "土星"], answerIndex: 2 } 
+            ],
+            leaderboard: [ { rank: 1, name: "陈测试", school: "SJK (C) Ladang Grisek", score: 95, time: "00:45" } ]
+        };
+
+        async function apiCall(action, payload = null) {
+            if (state.isMockMode) {
+                return new Promise(resolve => {
+                    setTimeout(() => {
+                        if (action === 'verifyStudent') resolve(mockData.students[payload.id] ? { success: true, data: mockData.students[payload.id] } : { success: false, error: "未找到该学号 / ID tidak dijumpai" });
+                        if (action === 'getCompetitions') resolve({ success: true, data: mockData.competitions });
+                        if (action === 'getQuestions') resolve({ success: true, data: JSON.parse(JSON.stringify(mockData.questions)) });
+                        if (action === 'submit') resolve({ success: true, rank: 1 });
+                        if (action === 'getLeaderboard') resolve({ success: true, data: mockData.leaderboard });
+                    }, 500);
+                });
+            } else {
+                try {
+                    let url = `${GAS_URL}?action=${action}`;
+                    let options = { method: 'GET' };
+                    if (payload && action === 'submit') options = { method: 'POST', body: JSON.stringify(payload) };
+                    else if (payload && action === 'verifyStudent') url += `&id=${encodeURIComponent(payload.id)}`;
+                    else if (payload && action === 'getQuestions') url += `&comp=${encodeURIComponent(payload.compId)}`;
+                    else if (payload && action === 'getLeaderboard') url += `&comp=${encodeURIComponent(payload.compId)}`;
+                    const response = await fetch(url, options); return await response.json();
+                } catch (error) { return { success: false, error: error.message }; }
+            }
+        }
+
+        // ================= Core Logic =================
+        window.onload = async () => {
+            const res = await apiCall('getCompetitions');
+            if (res.success) { 
+                state.competitions = res.data; 
+                showView('register'); 
+            } else { 
+                showModal("错误 / Ralat", "获取数据失败，请刷新网页重试", "error"); 
+                document.getElementById('loading-text').innerHTML = `<span class="text-red-500">连接失败，请刷新<br>Sila muat semula halaman</span>`;
+            }
+        };
+
+        document.getElementById('reg-student-id').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-verify-id').click(); } });
+
+        document.getElementById('btn-verify-id').addEventListener('click', async () => {
+            const studentId = document.getElementById('reg-student-id').value.trim();
+            const msgEl = document.getElementById('verify-msg');
+            const btn = document.getElementById('btn-verify-id');
+            if (!studentId) return;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin text-xl"></i>'; btn.disabled = true;
+
+            const res = await apiCall('verifyStudent', { id: studentId });
+            btn.innerHTML = `<span class="flex items-center"><i class="fas fa-search mr-1.5"></i>验证</span><span class="text-[11px] opacity-90">Sahkan</span>`; btn.disabled = false;
+
+            if (res.success) {
+                document.getElementById('reg-name').value = res.data.name;
+                document.getElementById('reg-class').value = res.data.className;
+                document.getElementById('student-info-section').classList.remove('opacity-50');
+                
+                msgEl.innerHTML = `<i class="fas fa-check-circle mr-1"></i> 验证成功 / Disahkan`;
+                msgEl.className = "text-sm mt-3 text-green-600 font-bold block";
+                state.userInfo.isVerified = true; 
+                state.userInfo.studentId = studentId;
+                state.userInfo.className = res.data.className;
+                state.userInfo.completedComps = res.data.completedComps || [];
+
+                const select = document.getElementById('reg-competition');
+                select.innerHTML = `<option value="">请选择作业或比赛... / Pilih Modul...</option>`;
+                
+                const studentClassUpper = state.userInfo.className ? state.userInfo.className.toString().toUpperCase() : "";
+                const studentGradeMatch = studentClassUpper.match(/[0-9]+/); 
+                let studentGrade = studentGradeMatch ? studentGradeMatch[0] : "";
+                
+                if (!studentGrade) {
+                    const cnNumMap = {"一":"1", "二":"2", "三":"3", "四":"4", "五":"5", "六":"6"};
+                    for(let key in cnNumMap) {
+                        if(studentClassUpper.includes(key)) { studentGrade = cnNumMap[key]; break; }
+                    }
+                }
+
+                let availableComps = 0; let totalAllowedComps = 0;
+
+                state.competitions.forEach(c => {
+                    let isAllowed = true;
+                    if (c.allowedClasses) {
+                        const allowedArr = c.allowedClasses.toString().toUpperCase().split(/[,，、]/).map(s => s.trim());
+                        isAllowed = allowedArr.includes(studentClassUpper) || (studentGrade && allowedArr.includes(studentGrade));
+                    }
+                    if (isAllowed) {
+                        totalAllowedComps++;
+                        const isCompleted = !c.allowMultiple && state.userInfo.completedComps.includes(c.id);
+                        const opt = new Option(c.name + (isCompleted ? " [您已完成过此作业 / Selesai]" : ""), c.id);
+                        if (isCompleted) { opt.disabled = true; opt.className = "text-gray-400 bg-gray-50 italic"; } 
+                        else { availableComps++; }
+                        select.add(opt);
+                    }
+                });
+
+                if (availableComps > 0) {
+                    select.disabled = false; select.classList.remove('bg-gray-50', 'cursor-not-allowed', 'text-gray-500'); select.classList.add('bg-white', 'text-primary-900', 'cursor-pointer', 'shadow-md');
+                } else if (totalAllowedComps > 0) {
+                    select.disabled = false; select.classList.remove('bg-gray-50', 'cursor-not-allowed', 'text-gray-500'); select.classList.add('bg-white', 'text-primary-900', 'cursor-pointer', 'shadow-md');
+                    select.options[0].text = "所有分配给您的作业均已完成 / Semua Telah Selesai";
+                } else {
+                    select.disabled = true; 
+                    select.innerHTML = `<option value="">暂无适合您班级 (${state.userInfo.className || '未填'}) 的作业 / Tiada Modul</option>`;
+                }
+
+                select.addEventListener('change', () => {
+                    const compId = select.value;
+                    const timeMsgEl = document.getElementById('comp-time-msg');
+                    const submitBtn = document.getElementById('btn-submit-reg');
+                    
+                    if(!compId) {
+                        document.getElementById('resume-alert').classList.add('hidden'); timeMsgEl.classList.add('hidden');
+                        submitBtn.disabled = true; submitBtn.classList.remove('bg-primary-600', 'hover:bg-primary-700', 'text-white', 'shadow-lg', 'hover:-translate-y-1', 'hover:shadow-xl'); submitBtn.classList.add('bg-gray-300', 'cursor-not-allowed', 'text-gray-500');
+                        return;
+                    }
+                    
+                    const comp = state.competitions.find(c => c.id === compId);
+                    const now = Date.now();
+                    let canJoin = true;
+                    
+                    if (comp.startTime && now < comp.startTime) {
+                        canJoin = false;
+                        const dateStr = new Date(comp.startTime).toLocaleString('en-MY', { hour12: true });
+                        timeMsgEl.innerHTML = `<i class="fas fa-lock mr-1"></i> 未开放 (开放时间: ${dateStr})<br><span class="opacity-80">Belum bermula (Masa: ${dateStr})</span>`;
+                        timeMsgEl.className = "text-sm mt-3 font-bold block text-orange-600 bg-orange-50 p-3 rounded-lg border border-orange-100";
+                    } else if (comp.endTime && now > comp.endTime) {
+                        canJoin = false;
+                        timeMsgEl.innerHTML = `<i class="fas fa-times-circle mr-1"></i> 已结束<br><span class="opacity-80">Telah tamat</span>`;
+                        timeMsgEl.className = "text-sm mt-3 font-bold block text-red-600 bg-red-50 p-3 rounded-lg border border-red-100";
+                    } else { timeMsgEl.classList.add('hidden'); }
+                    
+                    if (canJoin) {
+                        submitBtn.disabled = false; submitBtn.classList.remove('bg-gray-300', 'cursor-not-allowed', 'text-gray-500'); submitBtn.classList.add('bg-primary-600', 'hover:bg-primary-700', 'text-white', 'shadow-lg', 'hover:-translate-y-1', 'hover:shadow-xl');
+                        checkSavedProgress(compId, studentId);
+                    } else {
+                        submitBtn.disabled = true; submitBtn.classList.remove('bg-primary-600', 'hover:bg-primary-700', 'text-white', 'shadow-lg', 'hover:-translate-y-1', 'hover:shadow-xl'); submitBtn.classList.add('bg-gray-300', 'cursor-not-allowed', 'text-gray-500');
+                        document.getElementById('resume-alert').classList.add('hidden');
+                    }
+                });
+                document.getElementById('btn-submit-reg').disabled = false; document.getElementById('btn-submit-reg').classList.remove('bg-gray-300', 'cursor-not-allowed', 'text-gray-500'); document.getElementById('btn-submit-reg').classList.add('bg-primary-600', 'hover:bg-primary-700', 'text-white', 'shadow-lg', 'hover:-translate-y-1', 'hover:shadow-xl'); document.getElementById('reg-student-id').readOnly = true; btn.style.display = 'none';
+            } else {
+                msgEl.innerHTML = `<i class="fas fa-times-circle mr-1"></i> ${res.error}`;
+                msgEl.className = "text-sm mt-3 text-red-500 font-bold block";
+            }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const compId = document.getElementById('reg-competition').value;
+            if(!compId) return;
+            
+            state.currentCompetition = state.competitions.find(c => c.id === compId);
+            state.userInfo = { ...state.userInfo, competition: state.currentCompetition.name, compId: compId, name: document.getElementById('reg-name').value, school: document.getElementById('reg-school').value, className: document.getElementById('reg-class').value };
+
+            const savedData = checkSavedProgress(compId, state.userInfo.studentId);
+            if (savedData) {
+                state.questions = savedData.questions; state.currentQIndex = savedData.currentQIndex; state.answers = savedData.answers; 
+                state.flags = savedData.flags || []; state.eliminated = savedData.eliminated || []; state.elapsedSeconds = savedData.elapsedSeconds;
+                
+                document.getElementById('inst-title').innerText = state.currentCompetition.name;
+                document.getElementById('inst-count').innerText = state.questions.length;
+                document.getElementById('inst-time-limit').innerText = state.currentCompetition.timeLimit ? `${state.currentCompetition.timeLimit} 分钟 / Minit` : '无限制 / Tiada Had';
+                showView('instructions');
+            } else {
+                showLoading("正在准备题目...<br><span class='text-sm font-normal opacity-80'>Menyediakan soalan...</span>");
+                const res = await apiCall('getQuestions', { compId: compId });
+                if (res.success && res.data.length > 0) {
+                    let qs = res.data; qs.sort(() => Math.random() - 0.5);
+                    state.questions = qs.map(q => shuffleOptions(q));
+                    state.flags = new Array(state.questions.length).fill(false);
+                    state.eliminated = Array.from({length: state.questions.length}, () => []);
+                    
+                    document.getElementById('inst-title').innerText = state.currentCompetition.name;
+                    document.getElementById('inst-count').innerText = state.questions.length;
+                    document.getElementById('inst-time-limit').innerText = state.currentCompetition.timeLimit ? `${state.currentCompetition.timeLimit} 分钟 / Minit` : '无限制 / Tiada Had';
+                    showView('instructions');
+                } else { showModal("错误 / Ralat", "题目加载失败", "error"); showView('register'); }
+            }
+        });
+
+        document.getElementById('btn-start-quiz').addEventListener('click', () => {
+            document.getElementById('quiz-header-student-info').innerText = `${state.userInfo.name} | ${state.userInfo.className}`;
+            startQuizTimer();
+            window.addEventListener('beforeunload', preventReload);
+            showView('quiz');
+            renderQuestion();
+        });
+
+        function startQuizTimer() {
+            document.getElementById('quiz-header-comp-name').innerText = state.currentCompetition.name;
+            const limitMinutes = state.currentCompetition.timeLimit; 
+            const timerEl = document.getElementById('quiz-timer');
+            const timerContainer = document.getElementById('quiz-timer-container');
+            
+            state.startTime = Date.now();
+            if(state.timerInterval) clearInterval(state.timerInterval);
+            
+            state.timerInterval = setInterval(() => {
+                state.elapsedSeconds++;
+                if (limitMinutes && limitMinutes > 0) {
+                    const remainingSeconds = (limitMinutes * 60) - state.elapsedSeconds;
+                    if (remainingSeconds <= 0) {
+                        clearInterval(state.timerInterval);
+                        timerEl.innerText = "00:00";
+                        showModal("时间到！/ Masa Tamat!", "时间已结束。系统正在强制交卷...<br>Masa telah tamat. Sistem sedang menghantar...", "warning", null, false);
+                        setTimeout(() => submitQuiz(), 2000);
+                    } else {
+                        timerEl.innerText = formatTime(remainingSeconds);
+                        if (remainingSeconds <= 300) {
+                            timerContainer.classList.replace('bg-primary-50', 'bg-red-100');
+                            timerContainer.classList.replace('text-primary-700', 'text-red-700');
+                            timerEl.classList.add('animate-pulse');
+                        }
+                    }
+                } else {
+                    timerEl.innerText = formatTime(state.elapsedSeconds);
+                }
+                if(state.elapsedSeconds % 2 === 0) saveProgress(); 
+            }, 1000);
+        }
+
+        document.getElementById('btn-flag-question').addEventListener('click', () => {
+            state.flags[state.currentQIndex] = !state.flags[state.currentQIndex];
+            saveProgress(); renderQuestion(); 
+        });
+
+        function renderQuestion() {
+            const q = state.questions[state.currentQIndex];
+            const progressPct = ((state.currentQIndex) / state.questions.length) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${progressPct}%`;
+            updateDynamicText();
+            
+            document.getElementById('question-text').innerText = `${state.currentQIndex + 1}. ${q.text}`;
+            
+            const btnTranslate = document.getElementById('btn-translate-question');
+            const translationText = document.getElementById('question-translation');
+            
+            translationText.classList.add('hidden');
+            btnTranslate.classList.remove('bg-primary-50', 'text-primary-600', 'border-primary-400');
+            btnTranslate.classList.add('text-gray-400', 'border-gray-200');
+
+            if (q.translation && state.currentCompetition.allowTranslation !== false) {
+                btnTranslate.classList.remove('hidden');
+                translationText.innerText = q.translation;
+                btnTranslate.onclick = () => {
+                    translationText.classList.toggle('hidden');
+                    btnTranslate.classList.toggle('text-primary-600'); btnTranslate.classList.toggle('text-gray-400');
+                    btnTranslate.classList.toggle('bg-primary-50'); btnTranslate.classList.toggle('border-primary-400'); btnTranslate.classList.toggle('border-gray-200');
+                    document.querySelectorAll('.option-trans-text').forEach(el => el.classList.toggle('hidden'));
+                };
+            } else { btnTranslate.classList.add('hidden'); translationText.innerText = ''; }
+
+            const btnFlag = document.getElementById('btn-flag-question');
+            if (state.flags[state.currentQIndex]) {
+                btnFlag.classList.replace('text-gray-400', 'text-orange-500'); btnFlag.classList.replace('border-gray-200', 'border-orange-300'); btnFlag.classList.add('bg-orange-50');
+            } else {
+                btnFlag.classList.replace('text-orange-500', 'text-gray-400'); btnFlag.classList.replace('border-orange-300', 'border-gray-200'); btnFlag.classList.remove('bg-orange-50');
+            }
+            
+            const imgContainer = document.getElementById('question-image-container');
+            const imgEl = document.getElementById('question-image');
+            if (q.imageUrl) { imgEl.src = q.imageUrl; imgContainer.classList.remove('hidden'); } 
+            else { imgContainer.classList.add('hidden'); imgEl.src = ''; }
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            const btnPrev = document.getElementById('btn-prev-question');
+            const btnNext = document.getElementById('btn-next-question');
+            btnPrev.disabled = state.currentQIndex === 0;
+            
+            const allAnswered = state.questions.length > 0 && state.questions.every((_, i) => state.answers[i] !== undefined && state.answers[i] !== null);
+
+            if (allAnswered || state.currentQIndex === state.questions.length - 1) {
+                btnNext.innerHTML = `<span>完成与检查 <i class="fas fa-flag-checkered ml-1"></i></span><span class="text-xs font-normal opacity-80">Selesai & Semak</span>`;
+                btnNext.classList.replace('bg-primary-600', 'bg-green-600'); btnNext.classList.replace('hover:bg-primary-700', 'hover:bg-green-700');
+            } else {
+                btnNext.innerHTML = `<span>下一题 <i class="fas fa-chevron-right ml-1"></i></span><span class="text-xs font-normal opacity-80">Seterusnya</span>`;
+                if(btnNext.classList.contains('bg-green-600')) { btnNext.classList.replace('bg-green-600', 'bg-primary-600'); btnNext.classList.replace('hover:bg-green-700', 'hover:bg-primary-700'); }
+            }
+            
+            const labels = ['A', 'B', 'C', 'D'];
+            if(!state.eliminated[state.currentQIndex]) state.eliminated[state.currentQIndex] = [];
+
+            q.options.forEach((optText, index) => {
+                if(!optText) return; 
+
+                const isEliminated = state.eliminated[state.currentQIndex].includes(index);
+                const isSelected = state.answers[state.currentQIndex] === index;
+
+                const rowDiv = document.createElement('div'); rowDiv.className = "flex gap-2 w-full items-stretch";
+                const optBtn = document.createElement('button');
+                optBtn.className = `flex-grow option-btn text-left p-4 rounded-xl border-2 transition-all font-medium text-gray-700 flex items-center gap-4 ${isEliminated ? 'opacity-40 bg-gray-50 border-gray-200 cursor-not-allowed' : (isSelected ? 'selected-option' : 'hover:border-primary-400 hover:bg-primary-50 bg-white border-gray-200')}`;
+                
+                let optContentClass = isEliminated ? "line-through text-gray-400 dynamic-text" : "dynamic-text";
+                let labelBg = isSelected ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600";
+                
+                const optTransText = (q.optionsTranslation && q.optionsTranslation[index]) ? q.optionsTranslation[index] : "";
+                let optHtml = `<span class="${optContentClass} block">${optText}</span>`;
+                if (optTransText) optHtml += `<span class="option-trans-text hidden text-sm italic opacity-75 mt-0.5 block font-normal leading-tight">${optTransText}</span>`;
+
+                optBtn.innerHTML = `<span class="flex-shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full ${labelBg} font-bold text-sm mt-0.5">${labels[index]}</span> <div class="flex flex-col items-start">${optHtml}</div>`;
+                
+                const elimBtn = document.createElement('button');
+                elimBtn.title = "点击排除此项 / Buang pilihan";
+                elimBtn.className = `flex-shrink-0 w-14 rounded-xl border-2 transition-colors flex items-center justify-center focus:outline-none ${isEliminated ? 'bg-red-50 border-red-200 text-red-500' : 'bg-gray-50 border-gray-200 text-gray-400 hover:bg-red-100 hover:text-red-500 hover:border-red-200'}`;
+                elimBtn.innerHTML = isEliminated ? `<i class="fas fa-eye-slash"></i>` : `<i class="far fa-eye"></i>`;
+
+                elimBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if(isEliminated) state.eliminated[state.currentQIndex] = state.eliminated[state.currentQIndex].filter(i => i !== index);
+                    else { state.eliminated[state.currentQIndex].push(index); if(isSelected) state.answers[state.currentQIndex] = null; }
+                    saveProgress(); renderQuestion();
+                };
+
+                optBtn.onclick = () => {
+                    if(isEliminated) return;
+                    state.answers[state.currentQIndex] = index;
+                    saveProgress(); renderQuestion(); 
+                };
+                
+                rowDiv.appendChild(optBtn); rowDiv.appendChild(elimBtn); container.appendChild(rowDiv);
+            });
+
+            const nav = document.getElementById('question-navigator');
+            if (nav) {
+                nav.innerHTML = '';
+                state.questions.forEach((_, i) => {
+                    const isAnswered = state.answers[i] !== undefined && state.answers[i] !== null;
+                    const isFlagged = state.flags[i];
+                    const btn = document.createElement('button');
+                    let baseClass = "w-10 h-10 rounded-lg font-bold text-sm flex items-center justify-center transition-all focus:outline-none relative ";
+                    if (isAnswered) baseClass += "bg-primary-600 text-white shadow-md hover:bg-primary-700 "; 
+                    else baseClass += "bg-white text-gray-600 border-2 border-gray-200 hover:bg-gray-100 ";
+                    if (i === state.currentQIndex) baseClass += "ring-4 ring-primary-300 ring-offset-1 ";
+                    btn.className = baseClass; btn.innerText = i + 1;
+                    if (isFlagged) btn.innerHTML += `<div class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></div>`;
+                    btn.onclick = () => { state.currentQIndex = i; renderQuestion(); };
+                    nav.appendChild(btn);
+                });
+            }
+        }
+
+        document.getElementById('btn-next-question').addEventListener('click', () => {
+            const allAnswered = state.questions.length > 0 && state.questions.every((_, i) => state.answers[i] !== undefined && state.answers[i] !== null);
+            if (allAnswered || state.currentQIndex === state.questions.length - 1) { 
+                renderSummaryView(); showView('summary'); 
+            } else { 
+                state.currentQIndex++; renderQuestion(); 
+            }
+        });
+
+        document.getElementById('btn-prev-question').addEventListener('click', () => {
+            if (state.currentQIndex > 0) { state.currentQIndex--; renderQuestion(); }
+        });
+
+        function renderSummaryView() {
+            let answered = 0;
+            state.questions.forEach((_, i) => { if(state.answers[i] !== undefined && state.answers[i] !== null) answered++; });
+            const unanswered = state.questions.length - answered;
+            const flaggedCount = state.flags.filter(Boolean).length;
+
+            document.getElementById('sum-answered').innerText = answered;
+            document.getElementById('sum-unanswered').innerText = unanswered;
+            document.getElementById('sum-flagged').innerText = flaggedCount;
+
+            const nav = document.getElementById('summary-navigator');
+            nav.innerHTML = '';
+            
+            state.questions.forEach((_, i) => {
+                const isAnswered = state.answers[i] !== undefined && state.answers[i] !== null;
+                const isFlagged = state.flags[i];
+                
+                const btn = document.createElement('button');
+                let baseClass = "w-14 h-14 md:w-16 md:h-16 rounded-xl font-bold text-lg flex items-center justify-center transition-all focus:outline-none relative shadow-sm hover:shadow-md transform hover:-translate-y-1 ";
+                
+                if (isAnswered) baseClass += "bg-primary-600 text-white hover:bg-primary-700 border-2 border-primary-600 "; 
+                else baseClass += "bg-white text-red-500 border-2 border-red-300 hover:bg-red-50 "; 
+                
+                btn.className = baseClass;
+                btn.innerText = i + 1;
+                
+                if (isFlagged) btn.innerHTML += `<div class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-500 rounded-full border-[3px] border-white shadow-sm"></div>`;
+                
+                btn.onclick = () => { state.currentQIndex = i; showView('quiz'); renderQuestion(); };
+                nav.appendChild(btn);
+            });
+        }
+
+        document.getElementById('btn-back-to-quiz').addEventListener('click', () => {
+            showView('quiz'); renderQuestion();
+        });
+
+        document.getElementById('btn-final-submit').addEventListener('click', () => {
+            showModal("最后确认 / Pengesahan Akhir", "您确定要正式提交吗？提交后将无法修改。<br><span class='text-sm opacity-80'>Pasti untuk menghantar terus? Ia tidak boleh diubah selepas dihantar.</span>", "warning", submitQuiz, true, "确定提交 / Hantar");
+        });
+
+        async function submitQuiz() {
+            clearInterval(state.timerInterval);
+            window.removeEventListener('beforeunload', preventReload);
+            state.isExamFinished = true;
+
+            showLoading("正在提交...<br><span class='text-sm font-normal'>Sedang menghantar...</span>");
+            
+            let correctCount = 0;
+            state.questions.forEach((q, idx) => { if (state.answers[idx] === q.answerIndex) correctCount++; });
+            state.score = Math.round((correctCount / state.questions.length) * 100);
+            
+            const payload = { userInfo: state.userInfo, score: state.score, timeTaken: state.elapsedSeconds, details: state.answers };
+            const res = await apiCall('submit', payload);
+            
+            if(!res.success) {
+                if(res.error === "Duplicate") {
+                    showModal("提交失败 / Ralat", "系统检测到您已完成过此作业，请勿重复提交。<br>Anda telah mengambil ujian ini.", "error");
+                    clearProgress(); setTimeout(() => location.reload(), 3000); return;
+                }
+                showModal("Error", res.error, "error"); return;
+            }
+
+            clearProgress();
+            
+            document.getElementById('res-score').innerText = state.score;
+            document.getElementById('res-accuracy').innerText = Math.round((correctCount / state.questions.length) * 100) + '%';
+            document.getElementById('res-time').innerText = formatTime(state.elapsedSeconds);
+            document.getElementById('res-student-info').innerHTML = `<i class="fas fa-user-check text-green-600 mr-2"></i>${state.userInfo.name} <span class="mx-2 text-gray-300">|</span> ${state.userInfo.className}`;
+            
+            const titleEl = document.getElementById('result-title');
+            const waitMsgEl = document.getElementById('res-wait-msg');
+
+            if (state.currentCompetition.allowScore !== false) {
+                document.getElementById('score-card-container').classList.remove('hidden'); document.getElementById('accuracy-card-container').classList.remove('hidden');
+                
+                if(state.score >= 80 && state.currentCompetition.allowCert) {
+                    document.getElementById('cert-btn-container').classList.remove('hidden');
+                    setTimeout(() => { confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#facc15', '#f97316', '#3b82f6', '#10b981'] }); }, 500);
+                } else { document.getElementById('cert-btn-container').classList.add('hidden'); }
+                
+                if(state.score === 100) {
+                    titleEl.innerHTML = "恭喜！满分通过！<i class='fas fa-star text-yellow-500 ml-2'></i><br><span class='text-xl'>Tahniah! Markah Penuh!</span>";
+                    titleEl.classList.add('text-green-600');
+                }
+            } else { 
+                document.getElementById('score-card-container').classList.add('hidden'); document.getElementById('accuracy-card-container').classList.add('hidden'); 
+                document.getElementById('cert-btn-container').classList.add('hidden');
+                titleEl.innerHTML = "提交成功！<br><span class='text-xl'>Berjaya Dihantar!</span>";
+                waitMsgEl.innerHTML = "成绩已记录在系统。请等待老师公布。<br><span class='text-xs italic'>Markah akan diumumkan oleh guru.</span>";
+            }
+
+            if (state.currentCompetition.allowRanking) {
+                document.getElementById('rank-card-container').classList.remove('hidden'); document.getElementById('leaderboard-section-container').classList.remove('hidden');
+                document.getElementById('res-rank').innerText = `第 ${res.rank} 名 / No. ${res.rank}`;
+                await loadLeaderboard();
+            } else {
+                document.getElementById('rank-card-container').classList.add('hidden'); document.getElementById('leaderboard-section-container').classList.add('hidden');
+            }
+            
+            if (state.currentCompetition.allowReview) { document.getElementById('review-section-container').classList.remove('hidden'); renderReview(); } 
+            else { document.getElementById('review-section-container').classList.add('hidden'); }
+
+            showView('result');
+        }
+
+        function renderReview() {
+            const container = document.getElementById('review-content');
+            container.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+            
+            state.questions.forEach((q, i) => {
+                const userAnsIdx = state.answers[i];
+                const isCorrect = userAnsIdx === q.answerIndex;
+                
+                const div = document.createElement('div');
+                div.className = "py-4";
+                div.innerHTML = `
+                    <p class="font-medium text-gray-800 mb-2">${i+1}. ${q.text}</p>
+                    <div class="text-sm space-y-1">
+                        <p class="${isCorrect ? 'text-green-600 font-bold' : 'text-red-500'}">
+                            您的回答 / Jawapan Anda： ${userAnsIdx !== undefined && userAnsIdx !== null ? labels[userAnsIdx] + '. ' + (q.options[userAnsIdx] || '') : '未作答 / Tiada Jawapan'}
+                            ${isCorrect ? '<i class="fas fa-check ml-1"></i>' : '<i class="fas fa-times ml-1"></i>'}
+                        </p>
+                        ${!isCorrect && q.options[q.answerIndex] ? `<p class="text-green-600 mt-1">正确答案 / Jawapan Betul： ${labels[q.answerIndex]}. ${q.options[q.answerIndex]}</p>` : ''}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        document.getElementById('toggle-review').addEventListener('click', () => {
+            document.getElementById('review-content').classList.toggle('hidden');
+            document.getElementById('review-icon').classList.toggle('rotate-180');
+        });
+
+        document.getElementById('btn-download-cert').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-download-cert');
+            const ogText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Generating...';
+            document.getElementById('cert-name').innerText = state.userInfo.name;
+            document.getElementById('cert-comp-name').innerText = state.userInfo.competition;
+            document.getElementById('cert-score').innerText = state.score + "%";
+            document.getElementById('cert-date').innerText = "Tarikh: " + new Date().toLocaleDateString('en-MY');
+            const certElement = document.getElementById('certificate-template');
+            try {
+                const canvas = await html2canvas(certElement, { scale: 2 });
+                const link = document.createElement('a');
+                link.download = `Sijil_${state.userInfo.name}_${state.score}.png`;
+                link.href = canvas.toDataURL('image/png'); link.click();
+            } catch (err) { showModal("错误 / Ralat", "生成奖状失败，请稍后再试。", "error"); }
+            btn.innerHTML = ogText;
+        });
+
+        async function loadLeaderboard() {
+            const res = await apiCall('getLeaderboard', { compId: state.userInfo.compId });
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+            if (res.success && res.data.length > 0) {
+                res.data.forEach((row, idx) => {
+                    let rankBadge = `<span class="font-bold text-gray-500">${idx + 1}</span>`;
+                    if(idx===0) rankBadge = `<i class="fas fa-medal text-yellow-500 text-xl"></i>`;
+                    if(idx===1) rankBadge = `<i class="fas fa-medal text-gray-400 text-xl"></i>`;
+                    if(idx===2) rankBadge = `<i class="fas fa-medal text-orange-600 text-xl"></i>`;
+                    const tr = document.createElement('tr');
+                    if(row.name === state.userInfo.name) tr.className = "bg-primary-50 font-bold text-primary-900";
+                    tr.innerHTML = `<td class="py-2 px-4">${rankBadge}</td><td class="py-2 px-4">${row.name}</td><td class="py-2 px-4 text-green-600">${row.score}</td><td class="py-2 px-4 text-gray-500">${row.time}</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        document.getElementById('btn-refresh-leaderboard').addEventListener('click', loadLeaderboard);
+
+    </script>
+</body>
+</html>
